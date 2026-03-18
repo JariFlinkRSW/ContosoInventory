@@ -152,12 +152,22 @@ public class CategoryService : ICategoryService
                 return false;
             }
 
+            var hasProducts = await _context.Products.AnyAsync(p => p.CategoryId == id);
+            if (hasProducts)
+            {
+                throw new InvalidOperationException("Cannot delete category because it has associated products. Delete or reassign the products first.");
+            }
+
             _context.Categories.Remove(category);
             await _context.SaveChangesAsync();
 
             _logger.LogInformation("Category deleted: {CategoryName} (ID: {CategoryId}).", category.Name, category.Id);
 
             return true;
+        }
+        catch (InvalidOperationException)
+        {
+            throw;
         }
         catch (Exception ex)
         {
